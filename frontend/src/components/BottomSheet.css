@@ -1,0 +1,74 @@
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.sheet {
+  position: relative;
+  width: 100%;
+  max-width: 520px;
+  padding: 10px 20px calc(24px + var(--safe-bottom));
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.sheet-grabber {
+  width: 44px;
+  height: 5px;
+  margin: 0 auto 12px;
+  border-radius: var(--radius-full);
+  background: var(--paper-edge);
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-bottom: 18px;
+}
+
+.sheet-title {
+  font-size: 1.6rem;
+  color: var(--ink);
+  text-align: center;
+}
+
+.sheet-close {
+  position: absolute;
+  right: -6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+
+.sheet-close:active {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+/* Wider screens: a centred dialog instead of a bottom sheet */
+@media (min-width: 640px) {
+  .sheet-backdrop {
+    align-items: center;
+  }
+
+  .sheet {
+    border-radius: var(--radius-xl);
+    padding-bottom: 28px;
+  }
+
+  .sheet-grabber {
+    display: none;
+  }
+}

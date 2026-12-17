@@ -1,73 +1,78 @@
-/* ===== DESIGN TOKENS ===== */
+/* =====================================================
+   GAME-NIGHT TABLETOP THEME
+   Global tokens, the felt table surface, buttons, inputs, panels.
+   Card styles live in components/UnoCard.css.
+   ===================================================== */
+
 :root {
-  /* UNO Color Palette - Classic Bold */
-  --uno-red: #d72600;
-  --uno-red-dark: #b01e00;
-  --uno-red-glow: rgba(215, 38, 0, 0.5);
-  --uno-blue: #0956bf;
-  --uno-blue-dark: #073e8f;
-  --uno-blue-glow: rgba(9, 86, 191, 0.5);
-  --uno-green: #379711;
-  --uno-green-dark: #2a750d;
-  --uno-green-glow: rgba(55, 151, 17, 0.5);
-  --uno-yellow: #ecd407;
-  --uno-yellow-dark: #c4b006;
-  --uno-yellow-glow: rgba(236, 212, 7, 0.5);
-  --uno-wild: #1a1a2e;
-  --uno-wild-glow: rgba(155, 89, 182, 0.5);
+  /* Card palette (official-style) */
+  --uno-red: #e3262c;
+  --uno-red-dark: #a8161b;
+  --uno-blue: #0a6fc2;
+  --uno-blue-dark: #064f8c;
+  --uno-green: #3aa53c;
+  --uno-green-dark: #257a27;
+  --uno-yellow: #f7d117;
+  --uno-yellow-dark: #c49f06;
+  --uno-black: #1b1b1b;
 
-  /* Surface & Background */
-  --bg-primary: #0a0e1a;
-  --bg-secondary: #111827;
-  --bg-card: rgba(17, 24, 39, 0.7);
-  --bg-glass: rgba(255, 255, 255, 0.04);
-  --bg-glass-hover: rgba(255, 255, 255, 0.08);
-  --bg-glass-active: rgba(255, 255, 255, 0.12);
+  /* Felt table */
+  --felt-center: #1f7a4d;
+  --felt-mid: #155c39;
+  --felt-edge: #0b3a24;
+  --felt-line: rgba(255, 255, 255, 0.08);
 
-  /* Text */
-  --text-primary: #f0f4ff;
-  --text-secondary: #8892b0;
-  --text-muted: #4a5568;
+  /* Wood (rims, secondary buttons) */
+  --wood-light: #b07438;
+  --wood: #8a5526;
+  --wood-dark: #5a3315;
 
-  /* Borders */
-  --border-subtle: rgba(255, 255, 255, 0.06);
-  --border-glass: rgba(255, 255, 255, 0.1);
-  --border-glow: rgba(255, 255, 255, 0.15);
+  /* Paper (panels, inputs) */
+  --paper: #fdf6e6;
+  --paper-shade: #f1e4c6;
+  --paper-edge: #dcc79c;
+  --ink: #2b1d10;
+  --ink-soft: #6b5640;
 
-  /* Accents */
-  --accent-primary: #6366f1;
-  --accent-primary-glow: rgba(99, 102, 241, 0.3);
-  --accent-success: #10b981;
-  --accent-warning: #f59e0b;
-  --accent-danger: #ef4444;
+  /* Text on felt */
+  --text-primary: #fffaf0;
+  --text-secondary: rgba(255, 250, 240, 0.75);
+  --text-muted: rgba(255, 250, 240, 0.5);
 
-  /* Sizing */
-  --card-width: 90px;
-  --card-height: 135px;
-  --card-radius: 12px;
+  /* Highlight (turn, selection, playable ring) */
+  --accent: #ffcf3a;
+  --accent-glow: rgba(255, 207, 58, 0.55);
+  --danger: #e3262c;
+  --warning: #ffb02e;
+  --success: #4cd36a;
+
+  /* Card sizing — fluid between small phones and desktop */
+  --card-width: clamp(58px, 17vw, 92px);
+  --card-height: calc(var(--card-width) * 1.5);
+
   --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
   --radius-full: 9999px;
 
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 40px rgba(99, 102, 241, 0.15);
+  --shadow-soft: 0 6px 18px rgba(0, 0, 0, 0.28);
+  --shadow-deep: 0 14px 36px rgba(0, 0, 0, 0.45);
 
-  /* Fonts */
-  --font-display: 'Fredoka', sans-serif;
-  --font-body: 'Outfit', sans-serif;
+  --font-display: 'Lilita One', 'Fredoka', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
 
-  /* Transitions */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
   --transition-fast: 150ms var(--ease-out-expo);
   --transition-normal: 250ms var(--ease-out-expo);
-  --transition-slow: 400ms var(--ease-out-expo);
-  --transition-spring: 500ms var(--ease-out-back);
+  --transition-spring: 380ms var(--ease-out-back);
+
+  /* Safe areas (needs viewport-fit=cover in index.html) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 /* ===== RESET & BASE ===== */
@@ -83,438 +88,313 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  background: var(--felt-edge);
 }
 
 body {
   font-family: var(--font-body);
-  background: var(--bg-primary);
   color: var(--text-primary);
-  line-height: 1.6;
-  min-height: 100vh;
+  line-height: 1.5;
+  min-height: 100dvh;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  /* The felt table */
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 38%, var(--felt-center) 0%, var(--felt-mid) 55%, var(--felt-edge) 100%)
+    fixed;
 }
 
-/* Background animated gradient mesh */
+/* Felt fibre texture (inline SVG noise, no image asset) */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 60% at 20% 20%, rgba(99, 102, 241, 0.08), transparent),
-    radial-gradient(ellipse 60% 80% at 80% 80%, rgba(231, 76, 60, 0.06), transparent),
-    radial-gradient(ellipse 50% 50% at 50% 50%, rgba(46, 204, 113, 0.04), transparent);
   pointer-events: none;
   z-index: 0;
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* Warm overhead lamp + vignette */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 35%, rgba(255, 236, 190, 0.10), transparent 70%),
+    radial-gradient(ellipse 140% 110% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
 }
 
 #root {
   position: relative;
   z-index: 1;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1, h2, h3, h4 {
   font-family: var(--font-display);
-  font-weight: 700;
-  line-height: 1.2;
+  font-weight: 400; /* Lilita One ships a single heavy weight */
+  line-height: 1.15;
+  letter-spacing: 0.01em;
 }
 
 a {
-  color: var(--accent-primary);
+  color: var(--accent);
   text-decoration: none;
 }
 
 button {
   cursor: pointer;
-  font-family: var(--font-body);
+  font-family: inherit;
   border: none;
-  outline: none;
   background: none;
+  color: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 input {
-  font-family: var(--font-body);
-  outline: none;
+  font-family: inherit;
   border: none;
 }
 
-/* ===== UTILITY CLASSES ===== */
+/* Outlined "sticker" text used for big headings */
+.text-outline {
+  color: var(--uno-yellow);
+  -webkit-text-stroke: 0.08em var(--uno-black);
+  paint-order: stroke fill;
+  text-shadow: 0 0.08em 0 var(--uno-black);
+}
+
+/* ===== PANELS ===== */
+/* Cream paper panel sitting on the felt */
+.panel {
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-shade) 100%);
+  color: var(--ink);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.6) inset,
+    0 -3px 0 var(--paper-edge) inset,
+    var(--shadow-deep);
+}
+
+/* Dark smoked-glass chip for HUD elements on the felt */
 .glass {
-  background: var(--bg-glass);
-  border: 1px solid var(--border-glass);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(6, 28, 17, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
-.glass-hover:hover {
-  background: var(--bg-glass-hover);
-  border-color: var(--border-glow);
-}
-
-/* ===== BUTTONS ===== */
+/* ===== BUTTONS — chunky, pressable ===== */
 .btn {
+  --btn-bg: var(--uno-red);
+  --btn-lip: var(--uno-red-dark);
+  --btn-fg: #fff;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px 28px;
-  border-radius: var(--radius-full);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  min-height: 48px;
+  padding: 10px 24px;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.03em;
+  color: var(--btn-fg);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--btn-bg) 85%, white) 0%, var(--btn-bg) 60%);
+  box-shadow:
+    0 5px 0 var(--btn-lip),
+    0 9px 18px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+  transform: translateY(0);
   transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-normal),
-    background var(--transition-normal);
+    transform 90ms ease-out,
+    box-shadow 90ms ease-out,
+    filter var(--transition-fast);
   user-select: none;
+  -webkit-user-select: none;
 }
 
-.btn:active {
-  transform: scale(0.97);
+.btn:hover:not(:disabled) {
+  filter: brightness(1.06);
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, var(--accent-primary), #818cf8);
-  color: white;
-  box-shadow: 0 4px 20px var(--accent-primary-glow);
+.btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 0 var(--btn-lip),
+    0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
-.btn-primary:hover {
-  box-shadow: 0 6px 30px var(--accent-primary-glow);
-  transform: translateY(-1px);
+.btn:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.7) brightness(0.8);
+  opacity: 0.7;
 }
 
+/* Variants */
+.btn-red,
+.btn-uno-red,
 .btn-danger {
-  background: linear-gradient(135deg, var(--accent-danger), #f87171);
-  color: white;
-  box-shadow: 0 4px 20px rgba(239, 68, 68, 0.3);
+  --btn-bg: var(--uno-red);
+  --btn-lip: var(--uno-red-dark);
 }
 
-.btn-danger:hover {
-  box-shadow: 0 6px 30px rgba(239, 68, 68, 0.4);
-  transform: translateY(-1px);
+.btn-primary,
+.btn-yellow {
+  --btn-bg: var(--uno-yellow);
+  --btn-lip: var(--uno-yellow-dark);
+  --btn-fg: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
+.btn-blue {
+  --btn-bg: var(--uno-blue);
+  --btn-lip: var(--uno-blue-dark);
+}
+
+.btn-green {
+  --btn-bg: var(--uno-green);
+  --btn-lip: var(--uno-green-dark);
+}
+
+.btn-wood {
+  --btn-bg: var(--wood-light);
+  --btn-lip: var(--wood-dark);
+}
+
+/* Quiet button for secondary actions on the felt */
 .btn-ghost {
-  background: var(--bg-glass);
-  border: 1px solid var(--border-glass);
-  color: var(--text-primary);
-  backdrop-filter: blur(10px);
+  --btn-lip: rgba(0, 0, 0, 0.35);
+  --btn-fg: var(--text-primary);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-shadow: none;
 }
 
-.btn-ghost:hover {
-  background: var(--bg-glass-hover);
-  border-color: var(--border-glow);
-  transform: translateY(-1px);
-}
-
-.btn-uno-red {
-  background: linear-gradient(135deg, var(--uno-red), #c0392b);
-  color: white;
-  box-shadow: 0 4px 20px var(--uno-red-glow);
-}
-
-.btn-uno-red:hover {
-  box-shadow: 0 8px 30px var(--uno-red-glow);
-  transform: translateY(-2px);
+/* Quiet button on a paper panel */
+.btn-paper {
+  --btn-lip: var(--paper-edge);
+  --btn-fg: var(--ink);
+  background: #fff;
+  border: 1px solid var(--paper-edge);
+  text-shadow: none;
 }
 
 .btn-lg {
-  padding: 16px 40px;
-  font-size: 1.15rem;
+  min-height: 56px;
+  padding: 12px 32px;
+  font-size: 1.3rem;
+  border-radius: var(--radius-lg);
 }
 
 .btn-sm {
-  padding: 8px 16px;
-  font-size: 0.875rem;
+  min-height: 40px;
+  padding: 6px 16px;
+  font-size: 0.95rem;
 }
 
-.btn-icon {
+.btn-block {
+  width: 100%;
+}
+
+/* Round icon button for the HUD */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 44px;
   height: 44px;
-  padding: 0;
-  border-radius: var(--radius-md);
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  line-height: 1;
+  color: var(--text-primary);
+  background: rgba(6, 28, 17, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+  transition: transform 90ms ease-out, background var(--transition-fast);
 }
 
-/* ===== INPUT ===== */
+.icon-btn:active {
+  transform: translateY(2px) scale(0.96);
+}
+
+/* ===== INPUTS (on paper) ===== */
 .input {
   width: 100%;
-  padding: 14px 20px;
-  background: var(--bg-glass);
-  border: 1px solid var(--border-glass);
+  min-height: 52px;
+  padding: 12px 16px;
+  background: #fff;
+  border: 2px solid var(--paper-edge);
   border-radius: var(--radius-md);
-  color: var(--text-primary);
-  font-size: 1rem;
-  backdrop-filter: blur(10px);
-  transition:
-    border-color var(--transition-normal),
-    box-shadow var(--transition-normal);
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.04) inset;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .input::placeholder {
-  color: var(--text-muted);
+  color: #b5a487;
+  font-weight: 700;
 }
 
 .input:focus {
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-primary-glow);
-}
-
-.input-lg {
-  padding: 16px 24px;
-  font-size: 1.5rem;
-  text-align: center;
-  letter-spacing: 0.3em;
-  font-weight: 700;
-  font-family: var(--font-display);
-  text-transform: uppercase;
-}
-
-/* ===== CARD (UNO) — Classic Style ===== */
-.uno-card {
-  width: var(--card-width);
-  height: var(--card-height);
-  border-radius: var(--card-radius);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 2.2rem;
-  color: white;
-  position: relative;
-  cursor: pointer;
-  transition:
-    transform var(--transition-spring),
-    box-shadow var(--transition-normal);
-  user-select: none;
-  overflow: hidden;
-  border: 4px solid white;
-  box-shadow:
-    0 4px 15px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
-}
-
-/* Subtle inner border to mimic real card printing */
-.uno-card::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: calc(var(--card-radius) - 5px);
-  border: 2px solid rgba(255, 255, 255, 0.12);
-  pointer-events: none;
-}
-
-/* Glossy shine on hover */
-.uno-card::after {
-  content: '';
-  position: absolute;
-  top: -50%;
-  left: -50%;
-  width: 200%;
-  height: 200%;
-  background: linear-gradient(
-    45deg,
-    transparent 40%,
-    rgba(255, 255, 255, 0.08) 45%,
-    rgba(255, 255, 255, 0.15) 50%,
-    rgba(255, 255, 255, 0.08) 55%,
-    transparent 60%
-  );
-  transform: translateX(-100%);
-  transition: transform 0.6s var(--ease-out-expo);
-  pointer-events: none;
-  z-index: 3;
-}
-
-.uno-card:hover::after {
-  transform: translateX(30%);
-}
-
-.uno-card:hover {
-  transform: translateY(-14px) scale(1.06);
-  z-index: 10;
-}
-
-/* Color Variants — Classic bold UNO colors */
-.uno-card.red {
-  background: linear-gradient(160deg, var(--uno-red) 0%, var(--uno-red-dark) 100%);
-  box-shadow:
-    0 4px 18px var(--uno-red-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  border-color: white;
-}
-.uno-card.red:hover {
-  box-shadow: 0 10px 35px var(--uno-red-glow);
-}
-
-.uno-card.blue {
-  background: linear-gradient(160deg, var(--uno-blue) 0%, var(--uno-blue-dark) 100%);
-  box-shadow:
-    0 4px 18px var(--uno-blue-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  border-color: white;
-}
-.uno-card.blue:hover {
-  box-shadow: 0 10px 35px var(--uno-blue-glow);
-}
-
-.uno-card.green {
-  background: linear-gradient(160deg, var(--uno-green) 0%, var(--uno-green-dark) 100%);
-  box-shadow:
-    0 4px 18px var(--uno-green-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  border-color: white;
-}
-.uno-card.green:hover {
-  box-shadow: 0 10px 35px var(--uno-green-glow);
-}
-
-.uno-card.yellow {
-  background: linear-gradient(160deg, var(--uno-yellow) 0%, var(--uno-yellow-dark) 100%);
-  box-shadow:
-    0 4px 18px var(--uno-yellow-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
-  border-color: white;
-  color: #1a1a2e;
-}
-.uno-card.yellow:hover {
-  box-shadow: 0 10px 35px var(--uno-yellow-glow);
-}
-.uno-card.yellow .card-symbol,
-.uno-card.yellow .card-symbol-bottom {
-  color: #1a1a2e;
-  text-shadow: none;
-  border-color: rgba(0, 0, 0, 0.2);
-}
-
-.uno-card.wild {
-  background: var(--uno-wild);
-  border-color: white;
-  box-shadow:
-    0 4px 18px var(--uno-wild-glow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.15);
-}
-.uno-card.wild .card-oval {
-  background: conic-gradient(
-    from 0deg,
-    var(--uno-red) 0deg 90deg,
-    var(--uno-yellow) 90deg 180deg,
-    var(--uno-green) 180deg 270deg,
-    var(--uno-blue) 270deg 360deg
-  );
-  border: 3px solid rgba(255, 255, 255, 0.35);
-  opacity: 0.85;
-}
-.uno-card.wild:hover {
-  box-shadow: 0 10px 35px var(--uno-wild-glow);
-}
-
-/* Card Back */
-.uno-card-back {
-  background: linear-gradient(145deg, #1a1a2e, #0e1526);
-  border-color: rgba(255, 255, 255, 0.3);
-}
-
-/* Center value — big, bold, classic look */
-.uno-card .card-value {
-  position: relative;
-  z-index: 2;
-  font-size: 2.2rem;
-  font-weight: 900;
-  text-shadow:
-    0 2px 4px rgba(0, 0, 0, 0.4),
-    0 0 0 rgba(0, 0, 0, 0.1);
-  line-height: 1;
-}
-
-/* Corner labels — classic UNO corner numbers */
-.uno-card .card-symbol {
-  font-size: 0.75rem;
-  font-weight: 800;
-  position: absolute;
-  top: 6px;
-  left: 7px;
-  z-index: 2;
-  opacity: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-.uno-card .card-symbol-bottom {
-  font-size: 0.75rem;
-  font-weight: 800;
-  position: absolute;
-  bottom: 6px;
-  right: 7px;
-  z-index: 2;
-  opacity: 1;
-  transform: rotate(180deg);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-/* Card disabled (not playable) */
-.uno-card.disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  filter: grayscale(0.35) brightness(0.8);
-}
-
-.uno-card.disabled:hover {
-  transform: none;
-  box-shadow: none;
+  outline: none;
+  border-color: var(--uno-yellow-dark);
+  box-shadow: 0 0 0 4px rgba(247, 209, 23, 0.35);
 }
 
 /* ===== LAYOUT ===== */
 .page {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding:
+    calc(20px + var(--safe-top))
+    calc(16px + var(--safe-right))
+    calc(20px + var(--safe-bottom))
+    calc(16px + var(--safe-left));
 }
 
-.container {
-  width: 100%;
-  max-width: 500px;
-  margin: 0 auto;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-/* ===== ANIMATIONS ===== */
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-8px); }
-}
-
+/* ===== SHARED ANIMATIONS ===== */
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 20px var(--accent-primary-glow); }
-  50% { box-shadow: 0 0 40px var(--accent-primary-glow), 0 0 60px rgba(99, 102, 241, 0.1); }
+  0%, 100% { box-shadow: 0 5px 0 var(--uno-red-dark), 0 0 0 0 rgba(255, 207, 58, 0.0); }
+  50% { box-shadow: 0 5px 0 var(--uno-red-dark), 0 0 24px 6px var(--accent-glow); }
 }
 
-@keyframes spin-slow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes card-deal {
-  from {
-    opacity: 0;
-    transform: translateY(-40px) scale(0.8) rotate(-5deg);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1) rotate(0deg);
-  }
-}
-
-@keyframes shimmer {
-  0% { background-position: -200% center; }
-  100% { background-position: 200% center; }
+@keyframes gentle-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 
 /* ===== SCROLLBAR ===== */
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -522,37 +402,16 @@ input {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--text-muted);
+  background: rgba(255, 255, 255, 0.2);
   border-radius: var(--radius-full);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-secondary);
-}
-
-/* ===== RESPONSIVE ===== */
-@media (max-width: 768px) {
-  :root {
-    --card-width: 65px;
-    --card-height: 98px;
-  }
-
-  .uno-card {
-    font-size: 1.5rem;
-    border-width: 3px;
-  }
-
-  .uno-card .card-value {
-    font-size: 1.6rem;
-  }
-
-  .uno-card .card-symbol,
-  .uno-card .card-symbol-bottom {
-    font-size: 0.6rem;
-  }
-
-  .btn-lg {
-    padding: 14px 32px;
-    font-size: 1rem;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

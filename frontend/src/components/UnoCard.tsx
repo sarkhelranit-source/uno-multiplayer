@@ -1,80 +1,80 @@
 import { motion } from 'framer-motion';
+import { CardFace, CardBack } from './cardArt';
+import { cardLabel } from '../theme';
+import type { CardColor } from '../types/game';
 import './UnoCard.css';
 
 interface UnoCardProps {
-  color: 'red' | 'blue' | 'green' | 'yellow' | 'wild';
+  color: CardColor;
   value: string;
   id?: string;
+  /** Can be played right now: bright, with a gold ring and pulse. */
   playable?: boolean;
   onClick?: () => void;
   faceDown?: boolean;
   style?: React.CSSProperties;
+  className?: string;
   delay?: number;
+  /** Lifted/selected (first tap of tap-to-confirm). */
+  selected?: boolean;
+  /** Your turn, but this card can't be played: strongly dimmed. */
+  faded?: boolean;
+  /** Someone else's turn: the whole hand is softly dimmed. */
+  waiting?: boolean;
 }
-
-const SYMBOL_MAP: Record<string, string> = {
-  skip: '⊘',
-  reverse: '⇄',
-  draw2: '+2',
-  wild: '★',
-  wild4: '+4',
-};
 
 export default function UnoCard({
   color,
   value,
-  playable = true,
+  playable = false,
   onClick,
   faceDown = false,
   style,
+  className = '',
   delay = 0,
+  selected = false,
+  faded = false,
+  waiting = false,
 }: UnoCardProps) {
-  const displayValue = SYMBOL_MAP[value] ?? value;
-  const cornerLabel = SYMBOL_MAP[value] ?? value;
+  const classes = [
+    'uno-card',
+    faceDown ? 'uno-card-back' : color,
+    playable && 'playable',
+    faded && 'disabled',
+    waiting && 'waiting',
+    selected && 'selected',
+    onClick && 'interactive',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
 
-  if (faceDown) {
-    return (
-      <motion.div
-        className="uno-card uno-card-back"
-        style={style}
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ delay, type: 'spring', stiffness: 300, damping: 25 }}
-      >
-        <div className="card-back-logo">UNO</div>
-      </motion.div>
-    );
-  }
+  const label = faceDown ? 'Face-down card' : cardLabel(color, value);
 
   return (
     <motion.div
-      className={`uno-card ${color} ${!playable ? 'disabled' : ''}`}
-      onClick={playable ? onClick : undefined}
+      className={classes}
+      onClick={onClick}
       style={style}
-      initial={{ opacity: 0, y: -30, rotateZ: -8 }}
-      animate={{ 
-        opacity: 1, 
-        y: playable ? [0, -15, 0] : 0, 
-        rotateZ: 0 
-      }}
-      exit={{ opacity: 0, y: -60, scale: 0.5 }}
-      transition={{ 
-        opacity: { delay, type: 'spring', stiffness: 300, damping: 25 },
-        rotateZ: { delay, type: 'spring', stiffness: 300, damping: 25 },
-        y: playable 
-          ? { delay, duration: 1.5, repeat: Infinity, ease: "easeInOut" }
-          : { delay, type: 'spring', stiffness: 300, damping: 25 }
-      }}
-      whileHover={playable ? { scale: 1.08 } : {}}
-      whileTap={playable ? { scale: 0.95 } : {}}
-      layout
+      role={onClick ? 'button' : 'img'}
+      aria-label={playable ? `${label}, playable` : label}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={
+        onClick
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onClick();
+              }
+            }
+          : undefined
+      }
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ delay, duration: 0.22 }}
     >
-      <span className="card-symbol">{cornerLabel}</span>
-      <span className="card-value">{displayValue}</span>
-      <span className="card-symbol-bottom">{cornerLabel}</span>
-
-      {/* Inner oval shape like real UNO cards */}
-      <div className="card-oval" />
+      {faceDown ? <CardBack /> : <CardFace color={color} value={value} />}
     </motion.div>
   );
 }

@@ -1,110 +1,116 @@
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import UnoCard from '../components/UnoCard';
+import UnoLogo from '../components/UnoLogo';
+import { feedback } from '../services/feedback';
+import type { CardColor } from '../types/game';
 import './HomePage.css';
 
-const FLOATING_CARDS = [
-  { color: 'red' as const, value: '7', x: '8%', y: '15%', rotate: -15, delay: 0 },
-  { color: 'blue' as const, value: '3', x: '85%', y: '20%', rotate: 12, delay: 0.3 },
-  { color: 'green' as const, value: 'reverse', x: '12%', y: '70%', rotate: -8, delay: 0.6 },
-  { color: 'yellow' as const, value: 'skip', x: '80%', y: '75%', rotate: 18, delay: 0.9 },
-  { color: 'wild' as const, value: 'wild', x: '50%', y: '10%', rotate: -5, delay: 0.15 },
-  { color: 'red' as const, value: 'draw2', x: '90%', y: '48%', rotate: 22, delay: 0.45 },
-  { color: 'blue' as const, value: '0', x: '5%', y: '45%', rotate: -20, delay: 0.75 },
+const HERO_HAND: Array<{ color: CardColor; value: string }> = [
+  { color: 'blue', value: 'draw2' },
+  { color: 'red', value: '7' },
+  { color: 'wild', value: 'wild4' },
+  { color: 'yellow', value: 'reverse' },
+  { color: 'green', value: 'skip' },
 ];
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [spread, setSpread] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const lastPointer = useRef<string>('touch');
+
+  // Invite links point at "/?join=ABCD" (the site root always loads, even on
+  // static hosting) — forward them straight into the join form.
+  useEffect(() => {
+    const code = searchParams.get('join');
+    if (code) navigate(`/lobby?mode=join&code=${encodeURIComponent(code)}`, { replace: true });
+  }, [searchParams, navigate]);
+
+  // Subtle parallax tilt that follows the pointer (desktop / pen).
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (e.pointerType === 'touch' || !pageRef.current) return;
+    const { innerWidth: w, innerHeight: h } = window;
+    pageRef.current.style.setProperty('--px', ((e.clientX / w) * 2 - 1).toFixed(3));
+    pageRef.current.style.setProperty('--py', ((e.clientY / h) * 2 - 1).toFixed(3));
+  };
+
+  const mid = (HERO_HAND.length - 1) / 2;
 
   return (
-    <div className="page home-page">
-      {/* Floating background cards */}
-      <div className="floating-cards" aria-hidden="true">
-        {FLOATING_CARDS.map((card, i) => (
-          <motion.div
-            key={i}
-            className="floating-card"
-            style={{ left: card.x, top: card.y }}
-            animate={{
-              y: [0, -12, 0],
-              rotate: [card.rotate, card.rotate + 3, card.rotate],
-            }}
-            transition={{
-              duration: 4 + i * 0.5,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-          >
-            <UnoCard
-              color={card.color}
-              value={card.value}
-              delay={card.delay}
-              playable={false}
-            />
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Hero content */}
+    <div className="page home-page" ref={pageRef} onPointerMove={handlePointerMove}>
       <motion.div
-        className="hero-content"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        className="home-logo"
+        initial={{ scale: 0.4, rotate: -20, opacity: 0 }}
+        animate={{ scale: 1, rotate: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 220, damping: 13, delay: 0.1 }}
       >
-        <motion.div
-          className="hero-logo"
-          initial={{ scale: 0.6, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.2, type: 'spring', stiffness: 200, damping: 15 }}
-        >
-          <span className="logo-text">
-            <span className="logo-u">U</span>
-            <span className="logo-n">N</span>
-            <span className="logo-o">O</span>
-          </span>
-          <span className="logo-subtitle">ONLINE</span>
-        </motion.div>
-
-        <motion.p
-          className="hero-tagline"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-        >
-          Play the classic card game with friends — anywhere, anytime.
-        </motion.p>
-
-        <motion.div
-          className="hero-actions"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.7 }}
-        >
-          <button
-            id="create-room-btn"
-            className="btn btn-primary btn-lg"
-            onClick={() => navigate('/lobby?mode=create')}
-          >
-            🎮 Create Room
-          </button>
-          <button
-            id="join-room-btn"
-            className="btn btn-ghost btn-lg"
-            onClick={() => navigate('/lobby?mode=join')}
-          >
-            🚪 Join Room
-          </button>
-        </motion.div>
+        <UnoLogo width={300} subtitle />
       </motion.div>
 
-      {/* Bottom decorative strip */}
-      <div className="home-bottom-strip">
-        <div className="strip-color red" />
-        <div className="strip-color blue" />
-        <div className="strip-color green" />
-        <div className="strip-color yellow" />
-      </div>
+      {/* A fanned hand of real cards — tap to fan it out */}
+      <button
+        type="button"
+        className={`hero-fan ${spread ? 'spread' : ''}`}
+        onPointerDown={(e) => {
+          lastPointer.current = e.pointerType;
+        }}
+        onClick={() => {
+          // Mice already fan the cards on hover; a click shouldn't undo that.
+          if (lastPointer.current !== 'mouse') setSpread((s) => !s);
+          feedback('draw', { haptic: true });
+        }}
+        // Hover-to-fan for mice only: a touch tap also emits enter/leave events,
+        // which would cancel out the click toggle.
+        onPointerEnter={(e) => e.pointerType === 'mouse' && setSpread(true)}
+        onPointerLeave={(e) => e.pointerType === 'mouse' && setSpread(false)}
+        aria-label="Fan out the cards"
+      >
+        <div className="hero-fan-tilt">
+          {HERO_HAND.map((card, i) => {
+            const offset = i - mid;
+            return (
+              <motion.div
+                key={i}
+                className="hero-card"
+                style={{ '--offset': offset } as React.CSSProperties}
+                initial={{ y: 160, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.35 + i * 0.08, type: 'spring', stiffness: 240, damping: 20 }}
+              >
+                <UnoCard color={card.color} value={card.value} />
+              </motion.div>
+            );
+          })}
+        </div>
+      </button>
+
+      <motion.div
+        className="home-actions"
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.8 }}
+      >
+        <p className="home-tagline">Grab your friends. 2–8 players, no sign-up.</p>
+        <button
+          id="create-room-btn"
+          type="button"
+          className="btn btn-primary btn-lg btn-block"
+          onClick={() => navigate('/lobby?mode=create')}
+        >
+          Create a room
+        </button>
+        <button
+          id="join-room-btn"
+          type="button"
+          className="btn btn-red btn-lg btn-block"
+          onClick={() => navigate('/lobby?mode=join')}
+        >
+          Join with a code
+        </button>
+      </motion.div>
     </div>
   );
 }

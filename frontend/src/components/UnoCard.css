@@ -1,41 +1,103 @@
-/* ===== CLASSIC UNO CARD OVERHAUL ===== */
+/* =====================================================
+   UNO CARD — physical card wrapper around the SVG face
+   ===================================================== */
 
-/* The inner white oval — signature UNO card element */
-.card-oval {
+.uno-card {
+  --card-r: calc(var(--card-width) * 0.09);
+  position: relative;
+  flex-shrink: 0;
+  width: var(--card-width);
+  height: var(--card-height);
+  border-radius: var(--card-r);
+  user-select: none;
+  -webkit-user-select: none;
+  /* Real-card shadow: tight contact shadow + soft ambient one */
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.35),
+    0 4px 10px rgba(0, 0, 0, 0.32),
+    0 10px 24px rgba(0, 0, 0, 0.18);
+  transition:
+    filter var(--transition-normal),
+    box-shadow var(--transition-normal),
+    transform var(--transition-spring);
+}
+
+.uno-card .card-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--card-r);
+}
+
+/* Subtle printed-card sheen */
+.uno-card::before {
+  content: '';
   position: absolute;
-  width: 75%;
-  height: 60%;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.18);
-  border: 3px solid rgba(255, 255, 255, 0.25);
-  transform: rotate(30deg);
+  inset: 0;
+  border-radius: var(--card-r);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.12) 100%);
   pointer-events: none;
   z-index: 1;
-  transition: background 0.3s ease;
 }
 
-.uno-card:hover .card-oval {
-  background: rgba(255, 255, 255, 0.25);
+.uno-card.interactive {
+  cursor: pointer;
 }
 
-/* Card back logo styling */
-.card-back-logo {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 1.4rem;
-  letter-spacing: 0.05em;
-  color: white;
-  transform: rotate(-20deg);
-  text-shadow:
-    0 0 10px rgba(231, 76, 60, 0.8),
-    0 0 20px rgba(231, 76, 60, 0.5),
-    0 2px 6px rgba(0, 0, 0, 0.6);
+/* ===== STATES ===== */
+
+/* Playable: gold ring + glow. The ring is a pseudo-element whose opacity
+   pulses, so the animation stays on the compositor (cheap on phones). */
+.uno-card.playable::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: calc(var(--card-r) + 4px);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 18px 5px var(--accent-glow);
+  opacity: 0.9;
+  pointer-events: none;
   z-index: 2;
-  position: relative;
 }
 
-/* Card back inner oval */
-.uno-card-back .card-oval {
-  background: rgba(231, 76, 60, 0.15);
-  border-color: rgba(231, 76, 60, 0.3);
+@media (prefers-reduced-motion: no-preference) {
+  .uno-card.playable::after {
+    animation: card-playable-pulse 1.3s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes card-playable-pulse {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+/* Your turn, card not playable */
+.uno-card.disabled {
+  filter: brightness(0.6) saturate(0.55);
+}
+
+/* Someone else's turn — whole hand softly dimmed */
+.uno-card.waiting {
+  filter: brightness(0.72) saturate(0.7);
+}
+
+/* Selected / lifted (tap-to-confirm) */
+.uno-card.selected {
+  filter: none;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 18px 36px rgba(0, 0, 0, 0.55);
+}
+
+.uno-card.selected::after {
+  animation: none;
+  opacity: 1;
+}
+
+/* Desktop hover lift for cards you can play */
+@media (hover: hover) and (pointer: fine) {
+  .uno-card.interactive.playable:hover {
+    transform: translateY(-10px);
+  }
 }

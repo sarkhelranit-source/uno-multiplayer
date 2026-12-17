@@ -1,82 +1,65 @@
-.color-picker-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  backdrop-filter: blur(6px);
-}
-
-.color-picker-modal {
+.color-wheel {
   position: relative;
-  padding: 32px;
-  border-radius: var(--radius-xl);
-  text-align: center;
-  min-width: 300px;
-}
-
-.color-picker-close-btn {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-  padding: 4px;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition-normal);
-}
-
-.color-picker-close-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary);
-}
-
-.color-picker-title {
-  margin-bottom: 24px;
-  font-size: 1.3rem;
-  color: var(--text-primary);
-}
-
-.color-picker-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  gap: 8px;
+  width: min(78vw, 300px);
+  aspect-ratio: 1;
+  margin: 0 auto 6px;
 }
 
-.color-picker-btn {
-  width: 100%;
-  height: 70px;
-  border-radius: var(--radius-lg);
-  border: 3px solid rgba(255, 255, 255, 0.2);
-  cursor: pointer;
+.color-wedge {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition:
-    border-color var(--transition-normal),
-    box-shadow var(--transition-normal);
-}
-
-.color-picker-btn:hover {
-  border-color: rgba(255, 255, 255, 0.5);
-  box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3);
-}
-
-.color-picker-label {
   font-family: var(--font-display);
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
-  font-size: 1.1rem;
+  font-size: 1.25rem;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--wedge-color) 82%, white), var(--wedge-color) 55%);
+  border: 4px solid #fff;
+  box-shadow:
+    0 5px 0 color-mix(in srgb, var(--wedge-color) 65%, black),
+    0 10px 20px rgba(0, 0, 0, 0.25);
+}
+
+.color-wedge.light {
+  color: var(--ink);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Round the outer corner of each quarter so the four form a circle; the
+   padding on the outer sides keeps each label clear of the curve. */
+.wedge-tl {
+  border-radius: 100% 10px 10px 10px;
+  padding: 18% 0 0 18%;
+}
+
+.wedge-tr {
+  border-radius: 10px 100% 10px 10px;
+  padding: 18% 18% 0 0;
+}
+
+.wedge-bl {
+  border-radius: 10px 10px 10px 100%;
+  padding: 0 0 18% 18%;
+}
+
+.wedge-br {
+  border-radius: 10px 10px 100% 10px;
+  padding: 0 18% 18% 0;
+}
+
+/* Black hub, like the centre of a wild card */
+.color-wheel-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--uno-black);
+  border: 4px solid #fff;
+  pointer-events: none;
 }

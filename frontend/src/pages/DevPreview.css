@@ -1,0 +1,65 @@
+/* Dev-only preview pages. */
+.dev-page {
+  padding: 16px;
+  padding-top: calc(16px + var(--safe-top));
+}
+
+.dev-page h2 {
+  margin: 18px 0 10px;
+}
+
+.dev-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.dev-row figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.dev-row figcaption {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
+.dev-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dev-nav {
+  display: flex;
+  gap: 12px;
+  font-weight: 800;
+}
+
+.dev-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: calc(6px + var(--safe-top)) 8px 6px;
+  font-size: 0.75rem;
+  background: rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+
+.dev-toolbar button,
+.dev-toolbar select {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #fff;
+  color: #222;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.dev-toolbar button:disabled {
+  opacity: 0.4;
+}

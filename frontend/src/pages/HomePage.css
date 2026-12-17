@@ -1,121 +1,96 @@
 .home-page {
-  position: relative;
+  --px: 0;
+  --py: 0;
+  justify-content: space-evenly;
+  gap: 12px;
   overflow: hidden;
 }
 
-/* Floating cards behind hero */
-.floating-cards {
+.home-logo {
+  width: min(78vw, 300px);
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.35));
+}
+
+.home-logo .uno-logo {
+  width: 100%;
+  height: auto;
+}
+
+/* ===== Fanned hero hand ===== */
+.hero-fan {
+  --card-width: clamp(78px, 23vw, 118px);
+  --card-height: calc(var(--card-width) * 1.5);
+  position: relative;
+  width: min(92vw, 460px);
+  height: calc(var(--card-height) * 1.35);
+  perspective: 900px;
+  cursor: pointer;
+}
+
+.hero-fan-tilt {
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  z-index: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--py) * -6deg)) rotateY(calc(var(--px) * 8deg));
+  transition: transform 300ms var(--ease-out-expo);
 }
 
-.floating-card {
+@media (prefers-reduced-motion: no-preference) {
+  .hero-fan-tilt {
+    animation: hero-sway 6s ease-in-out infinite;
+  }
+}
+
+@keyframes hero-sway {
+  0%, 100% { translate: 0 0; rotate: -1deg; }
+  50% { translate: 0 -6px; rotate: 1deg; }
+}
+
+.hero-card {
   position: absolute;
-  opacity: 0.15;
-  filter: blur(1px);
+  left: 50%;
+  bottom: 4%;
+  margin-left: calc(var(--card-width) / -2);
+  transform-origin: 50% 115%;
+  /* `--offset` is -2..2: each card fans out from the centre */
+  rotate: calc(var(--offset) * 9deg);
+  translate: calc(var(--offset) * var(--card-width) * 0.3) calc(max(var(--offset), var(--offset) * -1) * 6px);
+  transition:
+    rotate 450ms var(--ease-out-back),
+    translate 450ms var(--ease-out-back);
 }
 
-/* Hero center */
-.hero-content {
-  position: relative;
-  z-index: 2;
+.hero-fan.spread .hero-card {
+  rotate: calc(var(--offset) * 15deg);
+  translate: calc(var(--offset) * var(--card-width) * 0.55) calc(max(var(--offset), var(--offset) * -1) * 14px - 10px);
+}
+
+.hero-card .uno-card {
+  box-shadow:
+    0 2px 2px rgba(0, 0, 0, 0.3),
+    0 14px 30px rgba(0, 0, 0, 0.4);
+}
+
+/* ===== Actions ===== */
+.home-actions {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 28px;
+  align-items: stretch;
+  gap: 14px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.home-tagline {
   text-align: center;
-}
-
-.hero-logo {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.logo-text {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 6rem;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  display: flex;
-  gap: 4px;
-}
-
-.logo-u { color: var(--uno-red); text-shadow: 0 4px 20px var(--uno-red-glow); }
-.logo-n { color: var(--uno-yellow); text-shadow: 0 4px 20px var(--uno-yellow-glow); }
-.logo-o { color: var(--uno-green); text-shadow: 0 4px 20px var(--uno-green-glow); }
-
-.logo-subtitle {
-  font-family: var(--font-body);
-  font-weight: 600;
-  font-size: 1.15rem;
-  letter-spacing: 0.5em;
+  font-weight: 800;
+  font-size: 1rem;
   color: var(--text-secondary);
-  text-transform: uppercase;
+  margin-bottom: 4px;
 }
 
-.hero-tagline {
-  font-size: 1.15rem;
-  color: var(--text-secondary);
-  max-width: 400px;
-  line-height: 1.5;
-}
-
-.hero-actions {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin-top: 8px;
-}
-
-/* Bottom color strip */
-.home-bottom-strip {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 4px;
-  display: flex;
-  z-index: 10;
-}
-
-.strip-color {
-  flex: 1;
-  transition: height var(--transition-normal);
-}
-
-.strip-color.red { background: var(--uno-red); }
-.strip-color.blue { background: var(--uno-blue); }
-.strip-color.green { background: var(--uno-green); }
-.strip-color.yellow { background: var(--uno-yellow); }
-
-.home-bottom-strip:hover .strip-color {
-  height: 6px;
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .logo-text {
-    font-size: 4rem;
-  }
-
-  .hero-tagline {
-    font-size: 1rem;
-    max-width: 300px;
-  }
-
-  .hero-actions {
-    flex-direction: column;
-    width: 100%;
-    max-width: 300px;
-  }
-
-  .hero-actions .btn {
-    width: 100%;
+@media (min-height: 760px) {
+  .home-page {
+    gap: 24px;
   }
 }

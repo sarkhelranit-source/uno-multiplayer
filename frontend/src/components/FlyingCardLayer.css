@@ -1,0 +1,39 @@
+.flying-card-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1400; /* above the table and hand, below full-screen overlays */
+  overflow: hidden;
+}
+
+.flying-card {
+  position: fixed;
+  border-radius: 9%;
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45);
+  will-change: transform, opacity;
+  perspective: 600px;
+}
+
+.flying-card .card-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.flying-card-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.flying-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flying-card-back {
+  transform: rotateY(180deg);
+}

@@ -2,18 +2,34 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import PlayerHand from '../components/PlayerHand';
-import OpponentRow from '../components/OpponentRow';
+import type { PlayOrigin } from '../components/PlayerHand';
+import OpponentArc from '../components/OpponentArc';
+import type { Opponent } from '../components/OpponentArc';
+import TableCenter from '../components/TableCenter';
 import ColorPicker from '../components/ColorPicker';
-import UnoCard from '../components/UnoCard';
+import BottomSheet from '../components/BottomSheet';
+import UnoLogo from '../components/UnoLogo';
 import EmojiReactionTray from '../components/EmojiReactionTray';
 import FloatingReaction from '../components/FloatingReaction';
+import { CARD_HEX, seatColor } from '../theme';
+import { useTableAnimations } from '../hooks/useTableAnimations';
 import { wsService } from '../services/WebSocketService';
+import { feedback, toggleMuted, useMuted } from '../services/feedback';
 import type { WsMessage, PublicGameState, PrivateGameState } from '../types/game';
 import './GamePage.css';
+
+const COLOR_HEX: Record<string, string> = {
+  red: CARD_HEX.red,
+  blue: CARD_HEX.blue,
+  green: CARD_HEX.green,
+  yellow: CARD_HEX.yellow,
+};
+
 
 export default function GamePage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const muted = useMuted();
 
   // Core Game State
   const [publicState, setPublicState] = useState<PublicGameState | null>(location.state?.publicState || null);
@@ -38,6 +54,9 @@ export default function GamePage() {
   const [splashColor, setSplashColor] = useState<string | null>(null);
   const previousTopCardIdRef = useRef<string | null>(null);
 
+  // Table motion: discard history, card flights, turn chime
+  const { discard, landingCardId, pendingPlayRef } = useTableAnimations(publicState, privateState?.myPlayerIndex ?? -1);
+
   // Victory state
   const [victoryPhase, setVictoryPhase] = useState<'none' | 'pulse' | 'confetti' | 'celebration'>('none');
   const [wantsToReturn, setWantsToReturn] = useState(false);
@@ -46,6 +65,10 @@ export default function GamePage() {
   useEffect(() => {
     wantsToReturnRef.current = wantsToReturn;
   }, [wantsToReturn]);
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   // Emoji Reactions
   const [activeReactions, setActiveReactions] = useState<Array<{ id: string; emoji: string; playerName: string }>>([]);
@@ -57,6 +80,8 @@ export default function GamePage() {
   // Orchestrate victory animation
   useEffect(() => {
     if (publicState?.status === 'finished') {
+      const iWon = publicState.winner === publicState.players[privateState?.myPlayerIndex ?? 0]?.name;
+      feedback(iWon ? 'win' : 'lose');
       const t1 = setTimeout(() => setVictoryPhase('pulse'), 500);
       const t2 = setTimeout(() => setVictoryPhase('confetti'), 900);
       const t3 = setTimeout(() => setVictoryPhase('celebration'), 1800);
@@ -68,6 +93,8 @@ export default function GamePage() {
     } else {
       setVictoryPhase('none');
     }
+    // Only fire when the status changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [publicState?.status]);
 
 
@@ -78,6 +105,7 @@ export default function GamePage() {
       // Check if it's an UNO call action
       if (actionStr.includes('called UNO!')) {
         setToastMessage(null);
+        feedback('uno');
         // Is it the local player?
         const myPlayerName = publicState.players[privateState?.myPlayerIndex || 0]?.name;
         if (actionStr.startsWith(myPlayerName)) {
@@ -113,6 +141,7 @@ export default function GamePage() {
         // New wild card played — clear any existing timer and start fresh
         if (splashTimerRef.current) clearTimeout(splashTimerRef.current);
         setSplashColor(publicState.currentColor);
+        feedback('wild');
         splashTimerRef.current = setTimeout(() => {
           setSplashColor(null);
           splashTimerRef.current = null;
@@ -231,6 +260,7 @@ export default function GamePage() {
             navigate('/');
           } else {
             // Show error as a toast if game is active (e.g. backend rejected a card play)
+            pendingPlayRef.current = null;
             setToastMessage(msg.message);
             setTimeout(() => setToastMessage(null), 3000);
             setIsProcessingMove(false);
@@ -247,22 +277,18 @@ export default function GamePage() {
           navigate('/lobby', { state: { roomId: msg.roomId, players: msg.players } });
           break;
         case 'reaction':
-          console.log('[REACTION RECEIVED]', msg);
           setActiveReactions(prev => [
             ...prev,
             { id: Date.now().toString() + Math.random(), emoji: msg.emoji, playerName: msg.playerName }
           ]);
-          // Debug: also show as toast so we can tell if the message arrived
-          setToastMessage(`${msg.playerName} reacted: ${msg.emoji}`);
-          setTimeout(() => setToastMessage(null), 3000);
           break;
       }
     });
 
     return () => unsubscribe();
-  }, [navigate, publicState]);
+  }, [navigate, publicState, pendingPlayRef]);
 
-  const handlePlayCard = useCallback((cardId: string) => {
+  const handlePlayCard = useCallback((cardId: string, origin?: PlayOrigin) => {
     if (!privateState || !publicState || isProcessingMove) return;
 
     const card = privateState.hand.find(c => c.id === cardId);
@@ -272,6 +298,9 @@ export default function GamePage() {
     if (!privateState.playableCardIds.includes(cardId)) {
       return;
     }
+
+    // Remember where the card was, so it can fly to the pile once the server confirms.
+    pendingPlayRef.current = { cardId, origin };
 
     // If it's a wild card, show color picker first
     if (card.color === 'wild') {
@@ -283,7 +312,7 @@ export default function GamePage() {
     setIsProcessingMove(true);
     wsService.sendAction('PLAY_CARD', { cardId, unoCalled: localUnoCalled });
     if (localUnoCalled) setLocalUnoCalled(false);
-  }, [privateState, publicState, localUnoCalled, isProcessingMove]);
+  }, [privateState, publicState, localUnoCalled, isProcessingMove, pendingPlayRef]);
 
   const handleColorSelected = useCallback((color: string) => {
     if (!pendingWildCardId || isProcessingMove) return;
@@ -298,12 +327,13 @@ export default function GamePage() {
     setShowColorPicker(false);
     setPendingWildCardId(null);
     if (localUnoCalled) setLocalUnoCalled(false);
-  }, [pendingWildCardId, localUnoCalled]);
+  }, [pendingWildCardId, localUnoCalled, isProcessingMove]);
 
   const handleColorPickerClose = useCallback(() => {
     setShowColorPicker(false);
     setPendingWildCardId(null);
-  }, []);
+    pendingPlayRef.current = null;
+  }, [pendingPlayRef]);
 
   const handleDrawCard = useCallback(() => {
     if (isProcessingMove) return;
@@ -329,10 +359,10 @@ export default function GamePage() {
       navigate('/lobby', { state: { roomId: publicState.roomId, players: publicState.players } });
       return;
     }
-    
+
     wantsToReturnRef.current = true;
     setWantsToReturn(true);
-    
+
     const myIndex = privateState?.myPlayerIndex;
     const myPlayer = myIndex !== undefined ? publicState?.players[myIndex] : undefined;
     if (myPlayer?.isHost) {
@@ -345,20 +375,17 @@ export default function GamePage() {
     }
   }, [publicState, privateState, navigate]);
 
-  const COLOR_INDICATOR_MAP: Record<string, string> = {
-    red: 'var(--uno-red)',
-    blue: 'var(--uno-blue)',
-    green: 'var(--uno-green)',
-    yellow: 'var(--uno-yellow)',
-    wild: 'var(--accent-primary)',
+  const handleLeaveHome = () => {
+    sessionStorage.removeItem('uno_room_id');
+    wsService.disconnect();
+    navigate('/');
   };
 
   if (!publicState || !privateState || isReconnecting || !publicState.topCard) {
     return (
-      <div className="game-page" style={{ justifyContent: 'center', alignItems: 'center' }}>
-        <h2 style={{ color: 'white' }}>
-          {isReconnecting ? 'Reconnecting to game...' : 'Loading game state...'}
-        </h2>
+      <div className="game-page game-loading">
+        <UnoLogo width={160} />
+        <h2>{isReconnecting ? 'Reconnecting to the table…' : 'Shuffling the deck…'}</h2>
       </div>
     );
   }
@@ -367,22 +394,32 @@ export default function GamePage() {
   // The backend knows exactly which player we are (by connectionId),
   // so this is always correct regardless of session/connection lifecycle.
   const myPlayerIndex = privateState.myPlayerIndex;
+  const players = publicState.players;
+  const me = players[myPlayerIndex];
 
-  // Show ALL players in the top row, but identify the local player
-  const opponents = publicState.players
-    .map((p, index) => {
-      return {
-        name: p.name,
-        cardCount: p.cardCount || 0,
-        hasCalledUno: !!p.hasCalledUno,
-        isDisconnected: !!p.isDisconnected,
-        isCurrentTurn: index === publicState.currentPlayerIndex,
-        isMe: index === myPlayerIndex,
-      };
+  // Opponents in seating order, starting with the player after you.
+  const opponents: Opponent[] = [];
+  for (let step = 1; step < players.length; step++) {
+    const index = (myPlayerIndex + step) % players.length;
+    const p = players[index];
+    opponents.push({
+      name: p.name,
+      playerIndex: index,
+      cardCount: p.cardCount || 0,
+      hasCalledUno: !!p.hasCalledUno,
+      isDisconnected: !!p.isDisconnected,
+      isCurrentTurn: index === publicState.currentPlayerIndex,
     });
+  }
 
   // Check if it's OUR turn
   const amICurrentPlayer = myPlayerIndex === publicState.currentPlayerIndex;
+  const currentPlayer = players[publicState.currentPlayerIndex];
+  const isPlaying = publicState.status === 'playing';
+  const lowTime = timeLeftMs < 10_000;
+  const showUnoButton = privateState.hand.length === 1 && !me?.hasCalledUno && !localUnoCalled;
+  const iWon = publicState.winner === me?.name;
+  const winnerIndex = players.findIndex(p => p.name === publicState.winner);
 
   // Format the time remaining
   const formatTime = (ms: number) => {
@@ -392,61 +429,141 @@ export default function GamePage() {
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
+  const bannerSeatColor = seatColor(publicState.currentPlayerIndex);
+
   return (
     <div className="game-page">
-      {/* Top bar */}
-      <div className="game-topbar glass">
-        <div className="topbar-left" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <button
-            className="btn btn-danger btn-sm"
-            onClick={() => setShowLeaveConfirm(true)}
-          >
-            🚪 Leave
-          </button>
-          <div className="uno-authentic-logo">
-            <span>UNO</span>
-          </div>
-        </div>
-        <div className="topbar-center">
-          <div
-            className="direction-indicator"
-            title={publicState.direction === 1 ? 'Clockwise' : 'Counter-clockwise'}
-          >
-            <motion.span
-              className="direction-arrow"
-              animate={{ rotate: publicState.direction === 1 ? 0 : 180 }}
-              transition={{ type: 'spring', stiffness: 300 }}
+      {/* ===== HUD ===== */}
+      <header className="game-hud">
+        <button type="button" className="icon-btn" onClick={() => setShowLeaveConfirm(true)} aria-label="Leave game">
+          ✕
+        </button>
+        <UnoLogo width={58} className="hud-logo" />
+        <span className="hud-chip glass">
+          Room <b>{publicState.roomId}</b>
+        </span>
+        <span className="hud-spacer" />
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={toggleMuted}
+          aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+          aria-pressed={!muted}
+        >
+          {muted ? '🔇' : '🔊'}
+        </button>
+      </header>
+
+      {/* ===== Opponents ===== */}
+      <OpponentArc opponents={opponents} />
+
+      {/* ===== Table ===== */}
+      <motion.div
+        className="table-wrap"
+        animate={victoryPhase === 'pulse' ? { x: [0, -15, 15, -15, 15, -10, 10, -5, 5, 0], y: [0, 10, -10, 10, -10, 5, -5, 0] } : { x: 0, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <TableCenter
+          discard={discard.length ? discard : [publicState.topCard]}
+          hiddenTopId={landingCardId}
+          currentColor={publicState.currentColor}
+          direction={publicState.direction}
+          drawPileCount={publicState.drawPileCount}
+          pendingDrawCount={publicState.pendingDrawCount}
+          canDraw={amICurrentPlayer && isPlaying && !privateState.hasDrawn && !isProcessingMove}
+          canPass={amICurrentPlayer && isPlaying && !!privateState.hasDrawn && !isProcessingMove}
+          onDraw={handleDrawCard}
+          onPass={handlePassTurn}
+        />
+
+        {/* Action feed */}
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              key={toastMessage}
+              className="action-toast"
+              role="status"
+              initial={{ opacity: 0, y: 10, x: '-50%' }}
+              animate={{ opacity: 1, y: 0, x: '-50%' }}
+              exit={{ opacity: 0, y: -6, x: '-50%' }}
             >
-              ⟳
-            </motion.span>
-          </div>
-          <div
-            className="current-color-indicator"
-            style={{ background: COLOR_INDICATOR_MAP[publicState.currentColor] || 'var(--accent-primary)' }}
-          />
-        </div>
-        <div className="topbar-right">
-          <span className="turn-label">
-            {amICurrentPlayer
-              ? '🔥 Your Turn'
-              : `⏳ Waiting for ${publicState.players[publicState.currentPlayerIndex]?.name || 'Player'}`}
-          </span>
-          {publicState.status === 'playing' && publicState.turnStartedAt && (
-            <span
-              className="turn-timer"
-              style={{
-                marginLeft: '1rem',
-                fontWeight: 'bold',
-                color: timeLeftMs < 10000 ? 'var(--uno-red)' : 'inherit'
-              }}
-            >
-              ⏱️ {formatTime(timeLeftMs)}
-            </span>
+              {toastMessage}
+            </motion.div>
           )}
+        </AnimatePresence>
+      </motion.div>
+
+      {/* ===== Turn row: reactions · banner · UNO ===== */}
+      <div className="turn-row">
+        <EmojiReactionTray onSendReaction={(emoji) => wsService.sendAction('SEND_REACTION', { emoji })} />
+
+        {isPlaying && (
+          <motion.div
+            key={amICurrentPlayer ? 'mine' : `wait-${publicState.currentPlayerIndex}`}
+            className={`turn-banner ${amICurrentPlayer ? 'mine' : ''} ${lowTime ? 'low-time' : ''}`}
+            initial={{ opacity: 0, y: 8, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+            role="status"
+          >
+            {!amICurrentPlayer && (
+              <span className="banner-avatar" style={{ '--seat-color': bannerSeatColor } as React.CSSProperties}>
+                {(currentPlayer?.name ?? '?').charAt(0).toUpperCase()}
+              </span>
+            )}
+            <span className="banner-text">
+              {amICurrentPlayer ? 'Your turn!' : `${currentPlayer?.name ?? 'Someone'}'s turn`}
+            </span>
+            {publicState.turnStartedAt && (
+              <span className="banner-timer">⏱ {formatTime(timeLeftMs)}</span>
+            )}
+          </motion.div>
+        )}
+
+        <div className="uno-slot">
+          <AnimatePresence>
+            {showUnoButton && (
+              <motion.button
+                id="call-uno-btn"
+                type="button"
+                className="uno-call-btn"
+                onClick={handleCallUno}
+                initial={{ scale: 0, rotate: -30 }}
+                animate={{ scale: 1, rotate: -6 }}
+                exit={{ scale: 0, opacity: 0 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 14 }}
+                whileTap={{ scale: 0.88 }}
+              >
+                UNO!
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 
-      {/* UNO Celebration / Warning Overlays */}
+      {/* ===== Your hand ===== */}
+      <div id="my-player-area" className="my-area">
+        <PlayerHand
+          cards={privateState.hand}
+          isMyTurn={amICurrentPlayer && isPlaying}
+          playableCardIds={privateState.playableCardIds}
+          onPlayCard={handlePlayCard}
+        />
+      </div>
+
+      {/* Floating Reactions */}
+      {activeReactions.map((reaction) => (
+        <FloatingReaction
+          key={reaction.id}
+          id={reaction.id}
+          emoji={reaction.emoji}
+          playerName={reaction.playerName}
+          isLocalPlayer={reaction.playerName === me?.name}
+          onComplete={handleReactionComplete}
+        />
+      ))}
+
+      {/* ===== Overlays ===== */}
       <AnimatePresence>
         {splashColor && (
           <motion.div
@@ -458,17 +575,18 @@ export default function GamePage() {
           >
             <motion.div
               className="color-splash-bg"
-              style={{ background: `radial-gradient(circle, ${COLOR_INDICATOR_MAP[splashColor] || 'white'} 0%, transparent 70%)` }}
+              style={{ background: `radial-gradient(circle, ${COLOR_HEX[splashColor] || '#fff'} 0%, transparent 65%)` }}
               initial={{ scale: 0 }}
               animate={{ scale: 1.5 }}
               transition={{ duration: 0.8, ease: 'easeOut' }}
             />
             <motion.h2
               className="color-splash-text"
-              initial={{ scale: 0.8, y: 30 }}
-              animate={{ scale: 1, y: 0 }}
+              style={{ color: COLOR_HEX[splashColor] || '#fff' }}
+              initial={{ scale: 0.6, y: 30, rotate: -8 }}
+              animate={{ scale: 1, y: 0, rotate: -4 }}
               exit={{ scale: 1.1, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 16 }}
             >
               {splashColor}!
             </motion.h2>
@@ -479,176 +597,35 @@ export default function GamePage() {
       <AnimatePresence>
         {showUnoCelebration && (
           <motion.div
-            className="uno-celebration-overlay"
-            initial={{ x: '-50%', y: '-50%', scale: 0, opacity: 0, rotate: -20 }}
-            animate={{ x: '-50%', y: '-50%', scale: 1, opacity: 1, rotate: 0 }}
-            exit={{ x: '-50%', y: '-50%', scale: 1.5, opacity: 0 }}
+            className="uno-burst"
+            initial={{ scale: 0, opacity: 0, rotate: -25 }}
+            animate={{ scale: 1, opacity: 1, rotate: -8 }}
+            exit={{ scale: 1.5, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 14 }}
           >
-            🎉 UNO! 🎉
+            <span className="uno-burst-text">UNO!</span>
           </motion.div>
         )}
         {unoWarningMessage && (
           <motion.div
-            className="uno-warning-overlay"
-            initial={{ x: '-50%', y: '-100px', opacity: 0 }}
-            animate={{ x: '-50%', y: 0, opacity: 1 }}
-            exit={{ x: '-50%', y: '-100px', opacity: 0 }}
+            className="uno-warning"
+            role="status"
+            initial={{ y: -80, opacity: 0, x: '-50%' }}
+            animate={{ y: 0, opacity: 1, x: '-50%' }}
+            exit={{ y: -80, opacity: 0, x: '-50%' }}
           >
             ⚠️ {unoWarningMessage}
           </motion.div>
         )}
       </AnimatePresence>
 
-
-
-      {/* Opponents */}
-      <OpponentRow opponents={opponents} />
-
-      {/* Game Table Center */}
-      <motion.div
-        className="game-table-center"
-        animate={victoryPhase === 'pulse' ? { x: [0, -15, 15, -15, 15, -10, 10, -5, 5, 0], y: [0, 10, -10, 10, -10, 5, -5, 0] } : { x: 0, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        {/* Draw Pile Area */}
-        <div className="draw-pile-area">
-          <span className="draw-pile-label">Pick Up Card</span>
-          <motion.div
-            className="draw-pile"
-            onClick={amICurrentPlayer && !privateState.hasDrawn ? handleDrawCard : undefined}
-            whileHover={amICurrentPlayer && !privateState.hasDrawn ? { scale: 1.05 } : {}}
-            whileTap={amICurrentPlayer && !privateState.hasDrawn ? { scale: 0.95 } : {}}
-            style={{ opacity: privateState.hasDrawn ? 0.5 : 1 }}
-          >
-            <UnoCard color="red" value="" faceDown playable={false} />
-            <span className="pile-count">{publicState.drawPileCount} Cards Left</span>
-            {amICurrentPlayer && !privateState.hasDrawn && <span className="draw-hint">Draw</span>}
-          </motion.div>
-
-          {amICurrentPlayer && privateState.hasDrawn && (
-            <button
-              className="btn btn-ghost btn-sm"
-              style={{ marginTop: '8px' }}
-              onClick={handlePassTurn}
-            >
-              Pass Turn
-            </button>
-          )}
-        </div>
-
-        {/* Discard Pile Area */}
-        <div className="discard-pile-area">
-          <span className="discard-pile-label">Active Card</span>
-          <div className="discard-pile">
-            <AnimatePresence mode="popLayout">
-              <motion.div
-                key={publicState.topCard.id}
-                initial={{ scale: 0.5, rotate: -20, opacity: 0 }}
-                animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-              >
-                <UnoCard
-                  color={publicState.topCard.color}
-                  value={publicState.topCard.value}
-                  playable={false}
-                />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Action Toast Anchor (between card stack and player cards) */}
-      <div style={{ position: 'relative', width: '100%', height: 0 }}>
-        <AnimatePresence>
-          {toastMessage && (
-            <motion.div
-              className="action-toast"
-              initial={{ x: '-50%', y: '-30%', opacity: 0 }}
-              animate={{ x: '-50%', y: '-50%', opacity: 1 }}
-              exit={{ x: '-50%', y: '-30%', opacity: 0 }}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: '50%',
-                background: 'rgba(0, 0, 0, 0.85)',
-                color: 'white',
-                padding: '10px 20px',
-                borderRadius: '20px',
-                zIndex: 1000,
-                fontWeight: 'bold',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                textAlign: 'center',
-                whiteSpace: 'nowrap',
-                maxWidth: '90vw'
-              }}
-            >
-              {toastMessage}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* UNO Call Button */}
-      {privateState.hand.length === 1 && !publicState.players[myPlayerIndex]?.hasCalledUno && !localUnoCalled && (
-        <motion.div
-          className="uno-call-area"
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 400 }}
-        >
-          <motion.button
-            id="call-uno-btn"
-            className="btn btn-uno-red btn-lg uno-call-btn"
-            onClick={handleCallUno}
-            whileTap={{ scale: 0.9 }}
-          >
-            UNO!
-          </motion.button>
-        </motion.div>
-      )}
-
-      {/* Player's Hand */}
-      <div id="my-player-area" className="my-hand-area">
-        <div className="my-hand-header">
-          <span className="my-hand-label">Your Cards</span>
-          <span className="my-hand-count">({privateState.hand.length})</span>
-        </div>
-        <PlayerHand
-          cards={privateState.hand}
-          isMyTurn={!!amICurrentPlayer}
-          playableCardIds={privateState.playableCardIds}
-          onPlayCard={handlePlayCard}
-        />
-      </div>
-
-      {/* Emoji Reaction Tray */}
-      <EmojiReactionTray onSendReaction={(emoji) => wsService.sendAction('SEND_REACTION', { emoji })} />
-
-      {/* Floating Reactions */}
-      {activeReactions.map((reaction) => {
-        const myName = publicState.players[privateState.myPlayerIndex]?.name;
-        return (
-          <FloatingReaction
-            key={reaction.id}
-            id={reaction.id}
-            emoji={reaction.emoji}
-            playerName={reaction.playerName}
-            isLocalPlayer={reaction.playerName === myName}
-            onComplete={handleReactionComplete}
-          />
-        );
-      })}
-
-      {/* Color Picker Modal */}
       <ColorPicker
         isOpen={showColorPicker}
         onSelect={handleColorSelected}
         onClose={handleColorPickerClose}
       />
 
-      {/* Shockwave Pulse & Confetti */}
+      {/* Shockwave pulse */}
       <AnimatePresence>
         {victoryPhase === 'pulse' && (
           <motion.div
@@ -657,138 +634,122 @@ export default function GamePage() {
             animate={{ scale: 4, opacity: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8, ease: 'easeOut' }}
-            style={{
-              position: 'fixed',
-              top: '50%',
-              left: '50%',
-              width: '100vw',
-              height: '100vw',
-              marginLeft: '-50vw',
-              marginTop: '-50vw',
-              borderRadius: '50%',
-              border: '40px solid rgba(255, 255, 255, 0.9)',
-              pointerEvents: 'none',
-              zIndex: 1500,
-            }}
           />
         )}
       </AnimatePresence>
 
-      {/* Confetti container rendering logic */}
+      {/* Confetti in the four card colours */}
       {(victoryPhase === 'confetti' || victoryPhase === 'celebration') && (
-        <div className="confetti-container">
-          {Array.from({ length: 50 }).map((_, i) => {
-            const colors = ['var(--uno-red)', 'var(--uno-blue)', 'var(--uno-green)', 'var(--uno-yellow)'];
-            const color = colors[i % colors.length];
+        <div className="confetti-container" aria-hidden="true">
+          {Array.from({ length: prefersReducedMotion ? 12 : 50 }).map((_, i) => {
+            const colors = [CARD_HEX.red, CARD_HEX.blue, CARD_HEX.green, CARD_HEX.yellow];
             return (
               <div
                 key={i}
-                className="confetti-piece"
+                className={`confetti-piece ${i % 3 === 0 ? 'card-shape' : ''}`}
                 style={{
-                  '--confetti-color': color,
+                  '--confetti-color': colors[i % colors.length],
                   left: `${Math.random() * 100}%`,
                   animationDelay: `${Math.random() * 2}s`,
                   animationDuration: `${2 + Math.random() * 2}s`
                 } as React.CSSProperties}
-              ></div>
+              />
             );
           })}
         </div>
       )}
 
-      {/* Winner Overlay */}
+      {/* Winner overlay */}
       <AnimatePresence>
         {victoryPhase === 'celebration' && (
           <motion.div
             className="winner-overlay"
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8, type: 'spring' }}
-            style={{
-              position: 'fixed', inset: 0, background: 'rgba(10, 14, 26, 0.95)', zIndex: 2000,
-              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
-            }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5 }}
           >
-            <div className="fireworks-container">
-              <div className="firework"></div>
-              <div className="firework"></div>
-              <div className="firework"></div>
+            <div className="fireworks-container" aria-hidden="true">
+              <div className="firework" />
+              <div className="firework" />
+              <div className="firework" />
             </div>
 
             <motion.h1
-              style={{ fontSize: 'clamp(4rem, 10vw, 8rem)', color: 'var(--uno-yellow)', fontFamily: 'var(--font-display)', textShadow: '0 0 20px rgba(255, 214, 0, 0.5)', margin: 0 }}
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ repeat: Infinity, duration: 2 }}
+              className="winner-title text-outline"
+              initial={{ scale: 0.5, rotate: -10 }}
+              animate={{ scale: 1, rotate: -4 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 12 }}
             >
-              {publicState?.winner === publicState?.players[privateState?.myPlayerIndex || 0]?.name ? 'VICTORY!' : 'GAME OVER'}
+              {iWon ? 'You win!' : 'Game over'}
             </motion.h1>
-            <h2 style={{ color: 'white', marginTop: '1rem', fontSize: '2rem', fontFamily: 'var(--font-display)' }}>
-              <span style={{ color: 'var(--accent-primary)' }}>
-                {publicState?.winner === publicState?.players[privateState?.myPlayerIndex || 0]?.name ? 'You' : publicState?.winner}
-              </span> won the game!
-            </h2>
-            <div style={{ display: 'flex', gap: '1rem', marginTop: '3rem' }}>
-              <button className="btn btn-primary btn-lg" style={{ fontSize: '1.2rem' }} onClick={handleReturnToLobby}>
-                {wantsToReturn ? 'Waiting for host...' : 'Return to Lobby'}
-              </button>
-              <button
-                className="btn btn-lg"
-                style={{ fontSize: '1.2rem', color: 'white', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.3)' }}
-                onClick={() => {
-                  sessionStorage.removeItem('uno_room_id');
-                  wsService.disconnect();
-                  navigate('/');
-                }}
+
+            {/* Winner on a podium of cards */}
+            <motion.div
+              className="podium"
+              initial={{ y: 40, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ delay: 0.25, type: 'spring', stiffness: 200, damping: 18 }}
+            >
+              <span className="podium-crown" aria-hidden="true">👑</span>
+              <span
+                className="podium-avatar"
+                style={{ '--seat-color': seatColor(winnerIndex) } as React.CSSProperties}
               >
-                Leave Game
+                {(publicState.winner ?? '?').charAt(0).toUpperCase()}
+              </span>
+              <span className="podium-stack" aria-hidden="true">
+                <span /><span /><span />
+              </span>
+              <span className="podium-name">{iWon ? 'You' : publicState.winner}</span>
+            </motion.div>
+
+            <div className="winner-actions">
+              <button type="button" className="btn btn-primary btn-lg" onClick={handleReturnToLobby} disabled={wantsToReturn}>
+                {wantsToReturn ? 'Waiting for host…' : 'Play again'}
+              </button>
+              <button type="button" className="btn btn-ghost btn-lg" onClick={handleLeaveHome}>
+                Leave
               </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Kickout Overlay */}
-      {kickoutReason && (
-        <div className="winner-overlay" style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 2000,
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
-        }}>
-          <h1 style={{ fontSize: '4rem', color: 'var(--uno-red)' }}>Disconnected</h1>
-          <h2 style={{ color: 'white', marginTop: '1rem' }}>{kickoutReason}</h2>
-          <button className="btn btn-primary btn-lg" style={{ marginTop: '2rem' }} onClick={() => {
+      {/* Kicked out */}
+      <BottomSheet open={!!kickoutReason} title="Disconnected">
+        <p className="sheet-text">{kickoutReason}</p>
+        <button
+          type="button"
+          className="btn btn-primary btn-lg btn-block"
+          onClick={() => {
             setKickoutReason(null);
             navigate('/');
-          }}>
-            Back to Home
-          </button>
-        </div>
-      )}
+          }}
+        >
+          Back to home
+        </button>
+      </BottomSheet>
 
-      {/* Leave Confirmation Overlay */}
-      {showLeaveConfirm && (
-        <div className="winner-overlay" style={{
-          position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 2000,
-          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
-        }}>
-          <h2 style={{ color: 'white', marginBottom: '2rem' }}>Are you sure you want to leave the game?</h2>
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <button
-              className="btn btn-lg"
-              style={{ color: 'white', background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.3)' }}
-              onClick={() => setShowLeaveConfirm(false)}
-            >
-              Cancel
-            </button>
-            <button className="btn btn-danger btn-lg" onClick={() => {
+      {/* Leave confirmation */}
+      <BottomSheet open={showLeaveConfirm} title="Leave the game?" onClose={() => setShowLeaveConfirm(false)}>
+        <p className="sheet-text">Your cards go back into the deck. If only one player is left, they win.</p>
+        <div className="sheet-actions">
+          <button type="button" className="btn btn-paper btn-lg" onClick={() => setShowLeaveConfirm(false)}>
+            Stay
+          </button>
+          <button
+            type="button"
+            className="btn btn-red btn-lg"
+            onClick={() => {
               setShowLeaveConfirm(false);
               sessionStorage.removeItem('uno_room_id');
               wsService.sendAction('LEAVE_ROOM');
-            }}>
-              Yes, Leave
-            </button>
-          </div>
+            }}
+          >
+            Leave
+          </button>
         </div>
-      )}
+      </BottomSheet>
     </div>
   );
 }

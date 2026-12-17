@@ -1,0 +1,238 @@
+.table-center {
+  position: relative;
+  flex: 1;
+  min-height: calc(var(--card-height) + 90px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Lighter felt oval with a stitched edge */
+.table-oval {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(94vw, 560px);
+  height: calc(var(--card-height) + 96px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02) 60%, transparent 72%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06);
+}
+
+.table-oval::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.08);
+}
+
+/* ----- direction ring ----- */
+.direction-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--card-height) + 70px);
+  height: calc(var(--card-height) + 70px);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.direction-ring svg {
+  width: 100%;
+  height: 100%;
+}
+
+.direction-ring.ccw svg {
+  transform: scaleX(-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .direction-ring.cw svg {
+    animation: ring-spin 26s linear infinite;
+  }
+
+  .direction-ring.ccw svg {
+    animation: ring-spin-ccw 26s linear infinite;
+  }
+}
+
+@keyframes ring-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ring-spin-ccw {
+  from { transform: scaleX(-1) rotate(0deg); }
+  to { transform: scaleX(-1) rotate(360deg); }
+}
+
+/* ----- piles ----- */
+.piles {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(28px, 9vw, 64px);
+}
+
+.pile-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.pile-action {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+.pile-label {
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  text-transform: capitalize;
+}
+
+.color-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 6px;
+  border-radius: var(--radius-full);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text-primary);
+}
+
+.color-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--current-color);
+  box-shadow: 0 0 10px var(--current-color);
+}
+
+/* ----- deck ----- */
+.deck {
+  position: relative;
+  width: var(--card-width);
+  height: var(--card-height);
+  padding: 0;
+  border-radius: calc(var(--card-width) * 0.09);
+  cursor: default;
+}
+
+.deck.can-draw {
+  cursor: pointer;
+}
+
+.deck .uno-card {
+  position: relative;
+  z-index: 2;
+}
+
+.deck-layer {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--card-width) * 0.09);
+  background: var(--uno-black);
+  border: 3px solid #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.deck-layer-2 {
+  transform: translate(3px, 4px) rotate(2deg);
+  z-index: 1;
+}
+
+.deck-layer-3 {
+  transform: translate(6px, 8px) rotate(4deg);
+  z-index: 0;
+}
+
+.deck.can-draw .uno-card {
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 22px 6px var(--accent-glow),
+    0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .deck.can-draw .uno-card {
+    animation: deck-nudge 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes deck-nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.deck:active .uno-card {
+  transform: translateY(2px) scale(0.97);
+}
+
+.deck-count {
+  position: absolute;
+  z-index: 3;
+  right: -10px;
+  top: -10px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+
+/* ----- discard ----- */
+.discard {
+  position: relative;
+  width: var(--card-width);
+  height: var(--card-height);
+}
+
+.discard-card {
+  position: absolute;
+  inset: 0;
+  transition: transform var(--transition-spring);
+}
+
+/* Soft glow in the current colour around the pile */
+.discard-glow {
+  position: absolute;
+  inset: -14px;
+  border-radius: calc(var(--card-width) * 0.2);
+  background: radial-gradient(ellipse at center, var(--current-color) 0%, transparent 70%);
+  opacity: 0.55;
+  filter: blur(6px);
+  transition: background 400ms ease;
+}
+
+.stack-badge {
+  position: absolute;
+  z-index: 50;
+  right: -18px;
+  top: -14px;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  color: var(--uno-yellow);
+  background: var(--uno-red);
+  border: 2px solid #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 2px 0 #000;
+}

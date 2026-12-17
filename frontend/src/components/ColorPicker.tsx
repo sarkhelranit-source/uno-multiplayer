@@ -1,4 +1,6 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import BottomSheet from './BottomSheet';
+import { CARD_HEX } from '../theme';
 import './ColorPicker.css';
 
 interface ColorPickerProps {
@@ -7,57 +9,35 @@ interface ColorPickerProps {
   onClose?: () => void;
 }
 
+// Laid out as four wedges of one big circle, in the official card colours.
 const COLORS = [
-  { name: 'red', label: 'Red', hex: '#e74c3c' },
-  { name: 'blue', label: 'Blue', hex: '#3498db' },
-  { name: 'green', label: 'Green', hex: '#2ecc71' },
-  { name: 'yellow', label: 'Yellow', hex: '#f1c40f' },
-];
+  { name: 'red', label: 'Red', hex: CARD_HEX.red, wedge: 'tl' },
+  { name: 'blue', label: 'Blue', hex: CARD_HEX.blue, wedge: 'tr' },
+  { name: 'yellow', label: 'Yellow', hex: CARD_HEX.yellow, wedge: 'bl' },
+  { name: 'green', label: 'Green', hex: CARD_HEX.green, wedge: 'br' },
+] as const;
 
 export default function ColorPicker({ isOpen, onSelect, onClose }: ColorPickerProps) {
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          className="color-picker-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div
-            className="color-picker-modal glass"
-            initial={{ scale: 0.7, opacity: 0 }}
+    <BottomSheet open={isOpen} title="Pick a colour" onClose={onClose}>
+      <div className="color-wheel" role="group" aria-label="Wild card colour">
+        {COLORS.map((c, i) => (
+          <motion.button
+            key={c.name}
+            type="button"
+            className={`color-wedge wedge-${c.wedge} ${c.name === 'yellow' ? 'light' : ''}`}
+            style={{ '--wedge-color': c.hex } as React.CSSProperties}
+            onClick={() => onSelect(c.name)}
+            initial={{ scale: 0.6, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.7, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+            transition={{ delay: 0.05 + i * 0.04, type: 'spring', stiffness: 420, damping: 22 }}
+            whileTap={{ scale: 0.92 }}
           >
-            {onClose && (
-              <button 
-                className="color-picker-close-btn" 
-                onClick={onClose} 
-                aria-label="Close"
-              >
-                &times;
-              </button>
-            )}
-            <h3 className="color-picker-title">Choose a Color</h3>
-            <div className="color-picker-grid">
-              {COLORS.map((c) => (
-                <motion.button
-                  key={c.name}
-                  className="color-picker-btn"
-                  style={{ background: c.hex }}
-                  onClick={() => onSelect(c.name)}
-                  whileHover={{ scale: 1.15 }}
-                  whileTap={{ scale: 0.9 }}
-                >
-                  <span className="color-picker-label">{c.label}</span>
-                </motion.button>
-              ))}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+            {c.label}
+          </motion.button>
+        ))}
+        <div className="color-wheel-hub" aria-hidden="true" />
+      </div>
+    </BottomSheet>
   );
 }

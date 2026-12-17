@@ -1,0 +1,173 @@
+.opponent-arc {
+  --seat-avatar: 46px;
+  position: relative;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  height: clamp(118px, 22dvh, 190px);
+  flex-shrink: 0;
+}
+
+.opponent-arc.medium {
+  --seat-avatar: 40px;
+}
+
+.opponent-arc.dense {
+  --seat-avatar: 32px;
+}
+
+/* 6-7 opponents: drop the mini fans (the count badge stays) and narrow the seats */
+.opponent-arc.dense .seat {
+  width: 48px;
+}
+
+.opponent-arc.dense .seat-fan {
+  display: none;
+}
+
+.seat {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: calc(var(--seat-avatar) + 30px);
+  /* centring (translate -50%) is applied by framer-motion in OpponentArc.tsx */
+  transition: filter var(--transition-normal);
+}
+
+.seat.offline {
+  filter: grayscale(1) brightness(0.7);
+}
+
+/* ----- mini fan of card backs ----- */
+.seat-fan {
+  position: relative;
+  width: calc(var(--seat-avatar) * 0.9);
+  height: calc(var(--seat-avatar) * 0.5);
+  margin-bottom: -6px;
+}
+
+.mini-back {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--seat-avatar) * 0.34);
+  height: calc(var(--seat-avatar) * 0.5);
+  margin-left: calc(var(--seat-avatar) * -0.17);
+  border-radius: 3px;
+  border: 1.5px solid #fff;
+  background:
+    radial-gradient(ellipse 34% 46% at 50% 50%, var(--uno-red) 92%, transparent 100%),
+    var(--uno-black);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  transform-origin: 50% 120%;
+}
+
+/* ----- avatar ----- */
+.seat-avatar {
+  position: relative;
+  z-index: 1;
+  width: var(--seat-avatar);
+  height: var(--seat-avatar);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: calc(var(--seat-avatar) * 0.46);
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--seat-color) 75%, white), var(--seat-color) 60%, color-mix(in srgb, var(--seat-color) 70%, black));
+  border: 3px solid #fff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+  transition: transform var(--transition-spring), box-shadow var(--transition-normal);
+}
+
+.seat.active .seat-avatar {
+  transform: scale(1.14) translateY(-2px);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    0 0 22px 6px var(--accent-glow),
+    0 6px 12px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .seat.active .seat-avatar::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    animation: seat-ping 1.4s ease-out infinite;
+  }
+}
+
+@keyframes seat-ping {
+  from { transform: scale(0.9); opacity: 0.9; }
+  to { transform: scale(1.35); opacity: 0; }
+}
+
+.seat-count {
+  position: absolute;
+  right: -8px;
+  bottom: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  color: var(--ink);
+  background: #fff;
+  border: 2px solid var(--ink);
+  text-shadow: none;
+}
+
+.seat-uno {
+  position: absolute;
+  top: -12px;
+  left: -16px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  color: var(--uno-yellow);
+  background: var(--uno-red);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 0 #000;
+  white-space: nowrap;
+}
+
+/* ----- name ----- */
+.seat-name {
+  max-width: 100%;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seat.active .seat-name {
+  color: var(--accent);
+}
+
+.seat-offline {
+  font-size: 0.65rem;
+  font-weight: 800;
+  color: var(--warning);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.opponent-arc.dense .seat-name {
+  font-size: 0.68rem;
+}
