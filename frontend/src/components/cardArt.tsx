@@ -7,7 +7,7 @@
 // classic skip / reverse / draw-two / wild / wild-draw-four artwork.
 // =====================================================
 
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import type { ReactNode } from 'react';
 import { CARD_HEX } from '../theme';
 import type { CardColor } from '../types/game';
@@ -233,7 +233,7 @@ function CornerMark({ value, clipId }: { value: string; clipId: string }) {
 
 /* ---------- Public faces ---------- */
 
-export function CardFace({ color, value }: { color: CardColor; value: string }) {
+export const CardFace = memo(function CardFace({ color, value }: { color: CardColor; value: string }) {
   const uid = useId().replace(/:/g, '');
   const isWild = color === 'wild' || value === 'wild' || value === 'wild4';
   const body = isWild ? BODY.wild : BODY[color];
@@ -279,9 +279,9 @@ export function CardFace({ color, value }: { color: CardColor; value: string }) 
       </CardFrame>
     </svg>
   );
-}
+});
 
-export function CardBack() {
+export const CardBack = memo(function CardBack() {
   return (
     <svg className="card-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
       <CardFrame body={BODY.wild}>
@@ -299,5 +299,5 @@ export function CardBack() {
       </CardFrame>
     </svg>
   );
-}
+});
 

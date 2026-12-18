@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { CardFace, CardBack } from './cardArt';
 import { cardLabel } from '../theme';
@@ -10,7 +11,7 @@ interface UnoCardProps {
   id?: string;
   /** Can be played right now: bright, with a gold ring and pulse. */
   playable?: boolean;
-  onClick?: () => void;
+  onClick?: (id?: string) => void;
   faceDown?: boolean;
   style?: React.CSSProperties;
   className?: string;
@@ -23,9 +24,10 @@ interface UnoCardProps {
   waiting?: boolean;
 }
 
-export default function UnoCard({
+function UnoCard({
   color,
   value,
+  id,
   playable = false,
   onClick,
   faceDown = false,
@@ -54,7 +56,7 @@ export default function UnoCard({
   return (
     <motion.div
       className={classes}
-      onClick={onClick}
+      onClick={onClick ? () => onClick(id) : undefined}
       style={style}
       role={onClick ? 'button' : 'img'}
       aria-label={playable ? `${label}, playable` : label}
@@ -64,7 +66,7 @@ export default function UnoCard({
           ? (e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                onClick();
+                onClick(id);
               }
             }
           : undefined
@@ -78,3 +80,5 @@ export default function UnoCard({
     </motion.div>
   );
 }
+
+export default memo(UnoCard);

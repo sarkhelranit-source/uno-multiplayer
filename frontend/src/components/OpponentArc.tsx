@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { seatColor } from '../theme';
 import './OpponentArc.css';
@@ -35,7 +36,7 @@ function seatPositions(n: number): Array<{ x: number; y: number }> {
   });
 }
 
-export default function OpponentArc({ opponents }: OpponentArcProps) {
+function OpponentArc({ opponents }: OpponentArcProps) {
   const positions = seatPositions(opponents.length);
   const density = opponents.length >= 6 ? 'dense' : opponents.length >= 4 ? 'medium' : 'roomy';
 
@@ -93,3 +94,5 @@ export default function OpponentArc({ opponents }: OpponentArcProps) {
     </div>
   );
 }
+
+export default memo(OpponentArc);

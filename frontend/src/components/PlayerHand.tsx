@@ -52,6 +52,11 @@ export default function PlayerHand({
   const seenIds = useRef<Set<string> | null>(null);
   const { fly } = useCardFlight();
 
+  // Latest values for the stable click handler, so each card's onClick keeps a
+  // constant identity (letting UnoCard's React.memo hold across re-renders).
+  const latest = useRef({ cards, playableCardIds, isMyTurn, selectedCardId, directPlay, onPlayCard });
+  latest.current = { cards, playableCardIds, isMyTurn, selectedCardId, directPlay, onPlayCard };
+
   useEffect(() => {
     const mq = window.matchMedia(DIRECT_PLAY_QUERY);
     const onChange = () => setDirectPlay(mq.matches);
@@ -174,38 +179,55 @@ export default function PlayerHand({
 
   /* ---------- Playing ---------- */
 
-  const play = (card: Card) => {
-    const slot = slotRefs.current.get(card.id);
-    const point = centerOf(slot);
-    const isSelected = selectedCardId === card.id;
-    const index = cards.findIndex((c) => c.id === card.id);
-    onPlayCard(
-      card.id,
-      point
-        ? {
-            point: { ...point, rotate: isSelected ? 0 : angleFor(index), scale: isSelected ? 1.1 : 1 },
-            size: cardSizeIn(slot),
-          }
-        : undefined,
-    );
-  };
+  const play = useCallback(
+    (card: Card) => {
+      const { cards, selectedCardId, onPlayCard } = latest.current;
+      const slot = slotRefs.current.get(card.id);
+      const point = centerOf(slot);
+      const isSelected = selectedCardId === card.id;
+      const index = cards.findIndex((c) => c.id === card.id);
+      const total = cards.length;
+      const maxFanAngle = Math.min(total * 2.5, total > 10 ? 22 : 30);
+      const angle = total > 1 ? -maxFanAngle / 2 + (index / (total - 1)) * maxFanAngle : 0;
+      onPlayCard(
+        card.id,
+        point
+          ? {
+              point: { ...point, rotate: isSelected ? 0 : angle, scale: isSelected ? 1.1 : 1 },
+              size: cardSizeIn(slot),
+            }
+          : undefined,
+      );
+    },
+    [],
+  );
 
-  const handleCardClick = (card: Card, playable: boolean) => {
-    // Desktop: instant play for playable cards, no confirm step.
-    if (directPlay) {
-      if (playable) play(card);
-      return;
-    }
+  // Stable across renders (reads live state from `latest`), so UnoCard's memo holds.
+  const handleCardClick = useCallback(
+    (cardId?: string) => {
+      if (!cardId) return;
+      const { cards, playableCardIds, isMyTurn, selectedCardId, directPlay } = latest.current;
+      const card = cards.find((c) => c.id === cardId);
+      if (!card) return;
+      const playable = isMyTurn && playableCardIds.includes(cardId);
 
-    // Touch: first tap lifts the card; a second tap on a playable card plays it.
-    if (selectedCardId === card.id) {
-      if (playable) play(card);
-      else setSelectedCardId(null);
-    } else {
-      setSelectedCardId(card.id);
-      feedback('tap', { haptic: true });
-    }
-  };
+      // Desktop: instant play for playable cards, no confirm step.
+      if (directPlay) {
+        if (playable) play(card);
+        return;
+      }
+
+      // Touch: first tap lifts the card; a second tap on a playable card plays it.
+      if (selectedCardId === cardId) {
+        if (playable) play(card);
+        else setSelectedCardId(null);
+      } else {
+        setSelectedCardId(cardId);
+        feedback('tap', { haptic: true });
+      }
+    },
+    [play],
+  );
 
   return (
     <div className={`player-hand-wrapper ${isMyTurn ? 'my-turn' : 'waiting'}`} ref={wrapperRef}>
@@ -258,7 +280,7 @@ export default function PlayerHand({
                   faded={isMyTurn && !playable && !isSelected}
                   waiting={!isMyTurn && !isSelected}
                   selected={isSelected}
-                  onClick={() => handleCardClick(card, playable)}
+                  onClick={handleCardClick}
                 />
               </motion.div>
             );

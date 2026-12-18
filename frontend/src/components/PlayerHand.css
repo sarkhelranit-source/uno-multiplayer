@@ -41,7 +41,6 @@
   transition:
     transform var(--transition-spring),
     margin-left var(--transition-normal);
-  will-change: transform;
 }
 
 /* "Play" confirm pill above a selected, playable card */

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import PlayerHand from '../components/PlayerHand';
@@ -10,6 +10,7 @@ import ColorPicker from '../components/ColorPicker';
 import BottomSheet from '../components/BottomSheet';
 import UnoLogo from '../components/UnoLogo';
 import EmojiReactionTray from '../components/EmojiReactionTray';
+import TurnTimer from '../components/TurnTimer';
 import FloatingReaction from '../components/FloatingReaction';
 import { CARD_HEX, seatColor } from '../theme';
 import { useTableAnimations } from '../hooks/useTableAnimations';
@@ -41,7 +42,7 @@ export default function GamePage() {
   const [pendingWildCardId, setPendingWildCardId] = useState<string | null>(null);
   const [localUnoCalled, setLocalUnoCalled] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [timeLeftMs, setTimeLeftMs] = useState<number>(30_000);
+  const [lowTime, setLowTime] = useState(false);
   const [kickoutReason, setKickoutReason] = useState<string | null>(null);
   const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
   const [isProcessingMove, setIsProcessingMove] = useState(false);
@@ -76,6 +77,29 @@ export default function GamePage() {
   const handleReactionComplete = useCallback((id: string) => {
     setActiveReactions(prev => prev.filter(r => r.id !== id));
   }, []);
+
+  // Opponents in seating order, starting with the player after you. Memoized so
+  // the seat arc (a memoized component) doesn't re-render on unrelated state
+  // changes — only when a field it actually renders changes.
+  const opponents: Opponent[] = useMemo(() => {
+    if (!publicState || !privateState) return [];
+    const players = publicState.players;
+    const myPlayerIndex = privateState.myPlayerIndex;
+    const result: Opponent[] = [];
+    for (let step = 1; step < players.length; step++) {
+      const index = (myPlayerIndex + step) % players.length;
+      const p = players[index];
+      result.push({
+        name: p.name,
+        playerIndex: index,
+        cardCount: p.cardCount || 0,
+        hasCalledUno: !!p.hasCalledUno,
+        isDisconnected: !!p.isDisconnected,
+        isCurrentTurn: index === publicState.currentPlayerIndex,
+      });
+    }
+    return result;
+  }, [publicState, privateState]);
 
   // Orchestrate victory animation
   useEffect(() => {
@@ -158,37 +182,6 @@ export default function GamePage() {
       setLocalUnoCalled(false);
     }
   }, [privateState?.hand.length]);
-
-  useEffect(() => {
-    if (publicState?.status !== 'playing' || !publicState.turnStartedAt) {
-      return;
-    }
-
-    const updateTimer = () => {
-      const elapsed = Date.now() - publicState.turnStartedAt!;
-      const remaining = Math.max(0, 30_000 - elapsed);
-      setTimeLeftMs(remaining);
-
-      // If timer hits 0, the current player sends TIMEOUT.
-      // If the current player's browser is closed/dead, they won't send it.
-      // To prevent the game from getting stuck, OTHER players will also send the TIMEOUT action
-      // as a fallback if the timer goes 2 seconds past 0.
-      if (remaining === 0) {
-        const targetPlayer = publicState.players[publicState.currentPlayerIndex];
-        const isCurrentPlayer = privateState?.myPlayerIndex === publicState.currentPlayerIndex;
-        if (isCurrentPlayer) {
-          wsService.sendAction('TIMEOUT', { targetSessionId: targetPlayer?.sessionId });
-        } else if (elapsed >= 32_000) {
-          wsService.sendAction('TIMEOUT', { targetSessionId: targetPlayer?.sessionId });
-        }
-      }
-    };
-
-    updateTimer(); // Call immediately
-    const intervalId = setInterval(updateTimer, 1000);
-
-    return () => clearInterval(intervalId);
-  }, [publicState?.status, publicState?.turnStartedAt, publicState?.currentPlayerIndex, privateState?.myPlayerIndex]);
 
   useEffect(() => {
     // Always ensure connection on mount.
@@ -397,37 +390,13 @@ export default function GamePage() {
   const players = publicState.players;
   const me = players[myPlayerIndex];
 
-  // Opponents in seating order, starting with the player after you.
-  const opponents: Opponent[] = [];
-  for (let step = 1; step < players.length; step++) {
-    const index = (myPlayerIndex + step) % players.length;
-    const p = players[index];
-    opponents.push({
-      name: p.name,
-      playerIndex: index,
-      cardCount: p.cardCount || 0,
-      hasCalledUno: !!p.hasCalledUno,
-      isDisconnected: !!p.isDisconnected,
-      isCurrentTurn: index === publicState.currentPlayerIndex,
-    });
-  }
-
   // Check if it's OUR turn
   const amICurrentPlayer = myPlayerIndex === publicState.currentPlayerIndex;
   const currentPlayer = players[publicState.currentPlayerIndex];
   const isPlaying = publicState.status === 'playing';
-  const lowTime = timeLeftMs < 10_000;
   const showUnoButton = privateState.hand.length === 1 && !me?.hasCalledUno && !localUnoCalled;
   const iWon = publicState.winner === me?.name;
   const winnerIndex = players.findIndex(p => p.name === publicState.winner);
-
-  // Format the time remaining
-  const formatTime = (ms: number) => {
-    const totalSeconds = Math.ceil(ms / 1000);
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
 
   const bannerSeatColor = seatColor(publicState.currentPlayerIndex);
 
@@ -515,7 +484,13 @@ export default function GamePage() {
               {amICurrentPlayer ? 'Your turn!' : `${currentPlayer?.name ?? 'Someone'}'s turn`}
             </span>
             {publicState.turnStartedAt && (
-              <span className="banner-timer">⏱ {formatTime(timeLeftMs)}</span>
+              <TurnTimer
+                turnStartedAt={publicState.turnStartedAt}
+                currentPlayerIndex={publicState.currentPlayerIndex}
+                myPlayerIndex={myPlayerIndex}
+                players={players}
+                onLowTimeChange={setLowTime}
+              />
             )}
           </motion.div>
         )}

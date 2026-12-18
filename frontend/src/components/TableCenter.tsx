@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { motion } from 'framer-motion';
 import UnoCard from './UnoCard';
 import { CARD_HEX, discardTilt } from '../theme';
@@ -27,7 +28,7 @@ const COLOR_HEX: Record<CardColor, string> = {
   wild: '#ffffff',
 };
 
-export default function TableCenter({
+function TableCenter({
   discard,
   hiddenTopId,
   currentColor,
@@ -136,3 +137,5 @@ export default function TableCenter({
     </div>
   );
 }
+
+export default memo(TableCenter);
